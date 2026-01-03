@@ -46,7 +46,7 @@ jobs:
 
       - name: Terraform Deploy
         run: |
-          cd terraform-infrastructure
+          cd terraform-code
           terraform init
           terraform apply -auto-approve \
             -var="ami_id=${{ needs.build-ami.outputs.ami_id }}"
