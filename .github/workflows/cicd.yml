@@ -2,7 +2,8 @@ name: HA Website CI/CD
 
 on:
   push:
-    branches: [ master ]
+    branches:
+      - master
 
 jobs:
   build-ami:
@@ -11,38 +12,42 @@ jobs:
       ami_id: ${{ steps.ami.outputs.id }}
 
     steps:
-    - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Configure AWS credentials
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-    - uses: hashicorp/setup-packer@v3
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@v3
 
-    - name: Build AMI
-      id: ami
-      run: |
-        cd packer
-        packer init .
-        AMI_ID=$(packer build -machine-readable . | grep 'artifact,0,id' | cut -d, -f6 | cut -d: -f2)
-        echo "id=$AMI_ID" >> $GITHUB_OUTPUT
+      - name: Build AMI
+        id: ami
+        run: |
+          cd packer
+          packer init .
+          AMI_ID=$(packer build -machine-readable . | grep 'artifact,0,id' | cut -d, -f6 | cut -d: -f2)
+          echo "id=$AMI_ID" >> $GITHUB_OUTPUT
 
   deploy:
     needs: build-ami
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - uses: hashicorp/setup-terraform@v3
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
 
-    - name: Terraform Deploy
-      run: |
-        cd terraform
-        terraform init
-        terraform apply -auto-approve \
-          -var="ami_id=${{ needs.build-ami.outputs.ami_id }}"
+      - name: Terraform Deploy
+        run: |
+          cd terraform-infrastructure
+          terraform init
+          terraform apply -auto-approve \
+            -var="ami_id=${{ needs.build-ami.outputs.ami_id }}"
 
